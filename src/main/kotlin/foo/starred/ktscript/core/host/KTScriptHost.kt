@@ -16,16 +16,27 @@ object KTScriptHost {
         mkdirs()
     }
 
-    val jars = CompiledScriptJarsCache { source, _ ->
+    var jars = newJars()
+        private set
+
+    var host = newHost()
+        private set
+
+    private fun newJars() = CompiledScriptJarsCache { source, _ ->
         val (key0, time0) = source.locationId?.let { File(it) }?.let { key(it) } ?: Pair(source.name?.substringBeforeLast('.') ?: "script", 0L)
         File(cache, "$key0-$time0.jar")
     }
 
-    val host = BasicJvmScriptingHost(ScriptingHostConfiguration {
+    private fun newHost() = BasicJvmScriptingHost(ScriptingHostConfiguration {
         jvm {
             compilationCache(jars)
         }
     })
+
+    fun reset() {
+        jars = newJars()
+        host = newHost()
+    }
 
     fun error(text: String, file: File, reports: List<ScriptDiagnostic>): Boolean {
         val errors = reports.filter { it.severity == ScriptDiagnostic.Severity.ERROR || it.severity == ScriptDiagnostic.Severity.FATAL }.ifEmpty { reports }

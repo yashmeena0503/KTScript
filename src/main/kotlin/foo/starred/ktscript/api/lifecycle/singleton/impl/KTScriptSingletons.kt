@@ -19,4 +19,10 @@ object KTScriptSingletons {
             }
         }
     }
+
+    fun evict(predicate: (Any) -> Boolean) {
+        for ((key, value) in store) {
+            if (predicate(value)) store.remove(key, value)
+        }
+    }
 }

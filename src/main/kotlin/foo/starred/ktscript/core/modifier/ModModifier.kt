@@ -63,10 +63,7 @@ object ModModifier {
         val module = KTScriptInitializer.MODULES.computeIfAbsent(name) { KTScriptModule(name, file) }
 
         try {
-            val script = compiled[name] ?: run {
-                if (!compile(file)) return false
-                compiled[name] ?: return false
-            }
+            val script = compiled[name] ?: return false
 
             val requested = CompilationModifier.libraries(file.readText())
             val instances = requested.mapNotNull { it to (LibraryModifier.libraries[it] ?: return@mapNotNull null) }.toMap()

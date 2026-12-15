@@ -94,12 +94,14 @@ object KTScriptInitializer : ClientModInitializer, IKommand<FabricClientCommandS
     fun compile() {
         synchronized(lock) {
             PackageModifier.clear()
+            ModModifier.compiled.clear()
+            KTScriptHost.reset()
             DIRECTORY.mkdirs()
 
             val folders = DIRECTORY.walkTopDown().filter { it.isDirectory && !it.name.startsWith(".") }.toList()
-            if (folders.isEmpty()) return
+            if (folders.isEmpty()) return LOGGER.info("KTScript found no script modules or libraries")
 
-            val libraries = folders.mapNotNull { it.resolve("library.kts").takeIf(File::isFile) }
+            val libraries = LibraryModifier.sort(folders.mapNotNull { it.resolve("library.kts").takeIf(File::isFile) })
             val mods = folders.mapNotNull { it.resolve("main.kts").takeIf(File::isFile) }
             if (libraries.isEmpty() && mods.isEmpty()) return
 

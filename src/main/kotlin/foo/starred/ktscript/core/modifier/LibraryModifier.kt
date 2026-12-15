@@ -6,6 +6,7 @@ import foo.starred.ktscript.api.annotation.type.Library
 import foo.starred.ktscript.core.host.KTScriptHost
 import foo.starred.ktscript.core.modifier.PackageModifier.source
 import foo.starred.ktscript.core.module.impl.KTScriptModule
+import foo.starred.ktscript.api.lifecycle.singleton.impl.KTScriptSingletons
 import java.io.File
 import java.net.URLClassLoader
 import java.util.concurrent.ConcurrentHashMap
@@ -27,6 +28,30 @@ object LibraryModifier {
         val file = directory.resolve("library.kts").takeIf(File::isFile) ?: return null
         val pack = PackageModifier.modify(file)
         return runCatching { KotlinType(loader.loadClass("$pack.Library").kotlin) }.getOrNull()
+    }
+
+    fun sort(files: List<File>): List<File> {
+        val names = files.associateBy { PackageModifier.module(it) }
+        val seen = HashSet<File>()
+        val sorted = mutableListOf<File>()
+
+        fun visit(file: File) {
+            if (!seen.add(file)) return
+            CompilationModifier.libraries(file.readText()).forEach { name -> names[name]?.let(::visit) }
+            sorted.add(file)
+        }
+
+        files.forEach(::visit)
+        return sorted
+    }
+
+    private fun configuration(file: File): ScriptCompilationConfiguration {
+        val properties = CompilationModifier.libraries(file.readText()).associateWith {
+            KotlinType("${PackageModifier.modify(KTScriptInitializer.DIRECTORY.resolve("$it/library.kts"))}.Library")
+        }
+        if (properties.isEmpty()) return CompilationModifier.configuration
+
+        return ScriptCompilationConfiguration(CompilationModifier.configuration) { providedProperties(properties) }
     }
 
     fun load(file: File): Boolean {
@@ -87,11 +112,13 @@ object LibraryModifier {
     }
 
     fun reload(files: List<File>) {
-        runCatching { loader.close() }
+        val old = loader
+        runCatching { old.close() }
 
         for (module in modules.values) module.unregister()
         modules.clear()
         compiled.clear()
+        KTScriptSingletons.evict { it.javaClass.classLoader === old }
 
         val urls = files.mapNotNull { file -> PackageModifier.key(file).let { (key, time) -> KTScriptHost.cache.resolve("$key-$time.jar").takeIf { it.isFile }?.toURI()?.toURL() } }.toTypedArray()
         loader = URLClassLoader(urls, KTScriptHost::class.java.classLoader)
