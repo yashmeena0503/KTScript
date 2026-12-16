@@ -19,6 +19,8 @@ import net.minecraft.util.Util
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.io.File
+import java.lang.management.ManagementFactory
+import javax.management.ObjectName
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
@@ -152,7 +154,16 @@ object KTScriptInitializer : ClientModInitializer, IKommand<FabricClientCommandS
     private fun task(block: () -> Unit) {
         thread(name = "KTScript-Task", isDaemon = true) {
             synchronized(lock, block)
+            trim() // trim heap after both reload and unload
         }
+    }
+
+    private fun trim() {
+        System.gc()
+        runCatching {
+            ManagementFactory.getPlatformMBeanServer()
+                .invoke(ObjectName("com.sun.management:type=DiagnosticCommand"), "systemTrimNativeHeap", null, null)
+        }.onFailure { LOGGER.warn("KTScript: native trim unavailable", it) }
     }
 
     private fun unload() {
