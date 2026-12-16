@@ -1,5 +1,6 @@
 package foo.starred.ktscript.api.lifecycle.singleton.impl
 
+import java.net.URLClassLoader
 import java.util.concurrent.ConcurrentHashMap
 
 object KTScriptSingletons {
@@ -17,6 +18,12 @@ object KTScriptSingletons {
             set.any { b ->
                 a.startsWith("$b:")
             }
+        }
+    }
+
+    fun purgeScriptValues(set: Set<String>) {
+        store.entries.removeIf { (k, v) ->
+            v.javaClass.classLoader is URLClassLoader && set.any { k.startsWith("$it:") }
         }
     }
 }

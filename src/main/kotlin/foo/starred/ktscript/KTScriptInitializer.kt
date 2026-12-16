@@ -131,9 +131,11 @@ object KTScriptInitializer : ClientModInitializer, IKommand<FabricClientCommandS
         val loadedLibrariesCount = libraries.count { LibraryModifier.load(it) }
 
         val current = mods.map { PackageModifier.module(it) }.toSet()
+        ModModifier.compiled.keys.retainAll(current)
         val unloads = MODULES.values.filter { it.reloadable || it.name !in current }.map { it.name }.toSet()
         unregister(unloads)
         KTScriptSingletons.remove(unloads - current)
+        KTScriptSingletons.purgeScriptValues(unloads)
 
         val pendingMods = mods.filter { !MODULES.containsKey(PackageModifier.module(it)) }.sortedBy { it.name }
         val loadedModsCount = pendingMods.count { ModModifier.eval(it) }
