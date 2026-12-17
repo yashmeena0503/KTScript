@@ -11,6 +11,7 @@
     "mixins.event.level.block.LevelChunkMixin",
     "mixins.event.packet.BundlerInfoMixin",
     "mixins.event.packet.ConnectionMixin",
+    "mixins.event.render.gui.container.AbstractContainerScreenMixin",
     "mixins.event.render.gui.generic.GuiGraphicsMixin",
     "mixins.event.render.gui.generic.GuiMixin",
     "mixins.event.render.gui.screen.ScreenMixin"
